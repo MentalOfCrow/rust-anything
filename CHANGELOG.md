@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- PowerShell: a function that reads `$PSScriptRoot` or `$PSCommandPath` stays in PowerShell, and
+  `analyze` lists it as reading shared state, like `$PSHOME` already did. Both hold where the
+  module sits on this machine, so the recording held a path no other checkout has. They match as
+  whole names, so a `$PSScriptRootBackup` parameter is not taken for one (#2231).
 - `enable` on a crate that was never recorded names the crate in its hint, ``run `rust-anything
   record rust/calc-rs` first``, as `gate`'s fix line does. `--json` still reports `not_recorded`
   (#2234).
