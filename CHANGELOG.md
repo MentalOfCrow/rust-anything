@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The audit log writes the crate folder in `enable`'s "run `rust-anything record <crate>` first"
+  note relative to the repository, as its `crate_dir` field already is. Since #2234 the note named
+  the folder as it was given, so a forced `enable` on an absolute path wrote that path into the
+  log, which keeps no absolute path (and `tests/audit.rs` failed).
 - `enable` on a crate that was never recorded names the crate in its hint, ``run `rust-anything
   record rust/calc-rs` first``, as `gate`'s fix line does. `--json` still reports `not_recorded`
   (#2234).

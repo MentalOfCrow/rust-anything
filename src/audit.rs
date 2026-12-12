@@ -230,6 +230,30 @@ fn relative(repo: &Path, path: &Path) -> String {
     }
 }
 
+/// `notes` with the crate folder written relative to the repository, as `crate_dir` is: a note
+/// such as `enable`'s "run `rust-anything record <crate>` first" names the folder as it was given,
+/// often an absolute path, and the log keeps no absolute path.
+fn relative_notes(repo: &Path, crate_dir: &Path, notes: &[String]) -> Vec<String> {
+    let rel = relative(repo, crate_dir);
+    let mut absolute: Vec<String> = [Some(crate_dir.to_path_buf()), crate_dir.canonical().ok()]
+        .into_iter()
+        .flatten()
+        .filter(|p| p.is_absolute())
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect();
+    // The longer spelling first, so a path that holds the other one is replaced whole.
+    absolute.sort_by_key(|p| std::cmp::Reverse(p.len()));
+    absolute.dedup();
+    notes
+        .iter()
+        .map(|note| {
+            absolute
+                .iter()
+                .fold(note.clone(), |note, abs| note.replace(abs.as_str(), &rel))
+        })
+        .collect()
+}
+
 /// The repository, unit, crate and crate folder of a crate made by `bridge`.
 fn unit_entry(crate_dir: &Path) -> Option<(PathBuf, Entry)> {
     let crate_dir = crate_dir.canonical().ok()?;
@@ -257,7 +281,7 @@ pub fn switched(
         return;
     };
     let entry = Entry {
-        notes: notes.to_vec(),
+        notes: relative_notes(&repo, crate_dir, notes),
         command: command.into(),
         change: if switched.on { "on" } else { "off" }.into(),
         functions: if switched.on || !switched.files.is_empty() {
@@ -283,7 +307,7 @@ pub fn gate(crate_dir: &Path, outcome: &GateOutcome) {
     let Some((repo, base)) = unit_entry(crate_dir) else {
         return;
     };
-    let mut notes = outcome.notes.clone();
+    let mut notes = relative_notes(&repo, crate_dir, &outcome.notes);
     if !outcome.comparison.is_exact() {
         notes.push(outcome.comparison.line());
     }

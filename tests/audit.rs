@@ -131,6 +131,14 @@ fn enable_and_disable_append_one_entry_each_and_never_rewrite_the_log() {
         serde_json::json!(["rangeOf", "words", "count"])
     );
     assert_eq!(on["files"], serde_json::json!(["packages/a/src/util.ts"]));
+    // The forced preflight names the crate to record; the log writes it as `crate_dir` is.
+    assert!(
+        on["notes"].as_array().unwrap().iter().any(|n| n
+            .as_str()
+            .unwrap()
+            .contains("run `rust-anything record rust/util-rs` first")),
+        "{on}"
+    );
     assert_eq!(on["version"], env!("CARGO_PKG_VERSION"));
     let time = on["time"].as_str().unwrap();
     assert!(
